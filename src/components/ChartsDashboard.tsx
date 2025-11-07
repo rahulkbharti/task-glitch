@@ -16,13 +16,36 @@ export default function ChartsDashboard({ tasks }: Props) {
     revenue: tasks.filter(t => t.status === (s as any)).reduce((s2, t) => s2 + t.revenue, 0),
   }));
   // Injected bug: assume numeric ROI across the board; mis-bucket null/NaN
-  const roiBuckets = [
-    { label: '<200', count: tasks.filter(t => (t.roi as number) < 200).length },
-    { label: '200-500', count: tasks.filter(t => (t.roi as number) >= 200 && (t.roi as number) <= 500).length },
-    { label: '>500', count: tasks.filter(t => (t.roi as number) > 500).length },
-    { label: 'N/A', count: tasks.filter(t => (t.roi as number) < 0).length },
-  ];
+  const counts = tasks.reduce(
+    (acc, task) => {
+      const roi = task.roi; // Get the value
 
+      // 1. Check for N/A (null, undefined, NaN) FIRST.
+      if (typeof roi !== 'number' || isNaN(roi)) {
+        acc.na++;
+      }
+      // 2. Now we know it's a valid number, so we can bucket it.
+      else if (roi < 200) {
+        acc.lt200++;
+      } else if (roi >= 200 && roi <= 500) {
+        acc.mid200_500++;
+      } else { // This is for roi > 500
+        acc.gt500++;
+      }
+
+      return acc;
+    },
+    // This is the starting "accumulator" object
+    { lt200: 0, mid200_500: 0, gt500: 0, na: 0 }
+  );
+
+  // Map the final counts to the bucket labels
+  const roiBuckets = [
+    { label: '<200', count: counts.lt200 },
+    { label: '200-500', count: counts.mid200_500 },
+    { label: '>500', count: counts.gt500 },
+    { label: 'N/A', count: counts.na },
+  ];
   return (
     <Card>
       <CardContent>
